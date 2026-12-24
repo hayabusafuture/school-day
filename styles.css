@@ -1,0 +1,115 @@
+/* iOS look: system font, grouped inset lists, large titles, floating glass tab bar. */
+:root {
+  color-scheme: light dark;
+  --bg: #f2f2f7; --card: #fff; --text: #000; --muted: #6d6d72; --line: rgba(60,60,67,.18);
+  --tint: #007aff; --green: #34c759; --red: #ff3b30; --orange: #ff9500; --purple: #af52de; --blue: #32ade6;
+  --fill: rgba(118,118,128,.12); --seg: #fff;
+  --glass: rgba(255,255,255,.55); --glass-edge: rgba(255,255,255,.85); --bubble: rgba(118,118,128,.18);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000; --card: #1c1c1e; --text: #fff; --muted: #98989f; --line: rgba(84,84,88,.6);
+    --tint: #0a84ff; --green: #30d158; --red: #ff453a; --orange: #ff9f0a; --purple: #bf5af2; --blue: #64d2ff;
+    --fill: rgba(118,118,128,.24); --seg: #636366;
+    --glass: rgba(44,44,46,.55); --glass-edge: rgba(255,255,255,.16); --bubble: rgba(255,255,255,.14);
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 110px); }
+h1 { font-size: 34px; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 16px; }
+h2 { font-size: 20px; letter-spacing: -.01em; margin: 26px 4px 8px; }
+.eyebrow { margin: 0; color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; }
+.note { margin: 8px 16px; color: var(--muted); font-size: 13px; }
+a { color: var(--tint); text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:active { opacity: .5; }
+
+.card { background: var(--card); border-radius: 22px; overflow: hidden; margin: 0 0 12px; }
+.pad { padding: 16px; }
+.pad > p { margin: 0 0 8px; }
+.pad > :last-child { margin-bottom: 0; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows > li { position: relative; padding: 12px 16px; min-height: 46px; }
+.rows > li + li::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--line); }
+.row { display: flex; gap: 12px; align-items: center; }
+.row .grow { flex: 1; min-width: 0; }
+.sub { color: var(--muted); font-size: 15px; }
+.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.dot.open { background: var(--green); } .dot.closed { background: var(--red); }
+.dot.early { background: var(--orange); } .dot.event { background: var(--purple); } .dot.holiday { background: var(--blue); }
+
+.status { font-weight: 600; font-size: 20px; }
+.big { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+.label { color: var(--tint); font-size: 13px; font-weight: 600; text-transform: uppercase; }
+.chip { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--fill); color: var(--blue); font-size: 12px; font-weight: 600; vertical-align: 2px; }
+
+/* Timeline rows */
+.rows > li.slot { padding: 0; }
+summary { display: flex; align-items: center; gap: 12px; padding: 12px 16px; list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary time { flex: none; width: 66px; color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+summary .grow { flex: 1; }
+summary::after { content: ""; width: 7px; height: 7px; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); opacity: .5; transition: transform .2s; }
+details[open] summary::after { transform: rotate(135deg); }
+.detail { padding: 0 16px 12px 94px; color: var(--muted); font-size: 15px; }
+.detail p { margin: 0 0 4px; }
+.slot.meal summary .grow { font-weight: 600; }
+.slot.now { background: color-mix(in srgb, var(--tint) 12%, transparent); }
+.slot.now time, .slot.now summary .grow { color: var(--tint); font-weight: 600; }
+
+/* Week picker and segmented control */
+.weeknav { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; }
+.weeknav button { color: var(--tint); min-width: 44px; min-height: 44px; font-size: 28px; }
+.weeknav button:disabled { opacity: .25; }
+.weeknav strong { font-size: 17px; }
+.days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px; }
+.days button { background: var(--card); border-radius: 16px; padding: 8px 0; font-size: 12px; color: var(--muted); }
+.days button b { display: block; font-size: 22px; color: var(--text); font-weight: 600; }
+.days button.off b { color: var(--muted); opacity: .5; }
+.days button[aria-pressed="true"] { background: var(--tint); color: #fff; }
+.days button[aria-pressed="true"] b { color: #fff; opacity: 1; }
+.segmented { display: flex; padding: 2px; border-radius: 99px; background: var(--fill); margin-bottom: 16px; }
+.segmented button { flex: 1; padding: 7px; border-radius: 99px; font-size: 14px; font-weight: 500; }
+.segmented button[aria-pressed="true"] { background: var(--seg); box-shadow: 0 2px 8px rgba(0,0,0,.12); font-weight: 600; }
+
+/* Month grid */
+.month { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; padding: 8px; }
+.month th { color: var(--muted); font-size: 12px; font-weight: 600; padding: 4px 0; }
+.month td { height: 46px; vertical-align: top; padding-top: 4px; }
+.month td span { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-variant-numeric: tabular-nums; }
+.month td.weekend span { color: var(--muted); }
+.month td.closed span { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); font-weight: 700; }
+.month td.early span { background: color-mix(in srgb, var(--orange) 22%, transparent); font-weight: 700; }
+.month td.event span { background: color-mix(in srgb, var(--purple) 22%, transparent); font-weight: 700; }
+.month td.holiday span { box-shadow: inset 0 0 0 1.5px var(--blue); }
+.month td.today span { background: var(--tint); color: #fff; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 16px 14px; font-size: 13px; color: var(--muted); }
+.legend span { display: flex; align-items: center; gap: 6px; }
+
+input[type="datetime-local"] { font: inherit; color: inherit; background: var(--fill); border: 0; border-radius: 10px; padding: 6px 8px; max-width: 100%; }
+
+/* Floating glass tab bar */
+.tabbar {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 12px);
+  width: min(100% - 32px, 420px); display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; border-radius: 99px; z-index: 10;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 .5px var(--glass-edge), 0 8px 32px rgba(0,0,0,.18);
+}
+.tabbar::before {
+  content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 99px;
+  background: var(--bubble); transform: translateX(calc(var(--tab, 0) * 100%)); transition: transform .35s cubic-bezier(.3,1.3,.5,1);
+}
+.tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 5px; color: var(--text); font-size: 10px; font-weight: 600; transition: transform .15s; }
+.tabbar a:active { transform: scale(.92); }
+.tabbar svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar a[aria-current="page"] { color: var(--tint); }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-transparency: reduce) { .tabbar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.pad ul { margin: 0; padding-left: 20px; }
+.pad li + li { margin-top: 6px; }
+.rows li > a { display: block; }
+button.link { color: var(--tint); }
