@@ -62,42 +62,12 @@ function dayPlan(iso, clock) {
   }).join('') + '</ol>');
 }
 
-function todayView() {
-  const { iso, time } = now();
-  let out = `<p class="eyebrow">${fmtDate(iso, LONG)}</p><h1>Today</h1>`;
-  const school = isSchoolDay(iso);
-  const nextDay = nextSchoolDay(iso);
-  const over = school && focusDay(iso, time) !== iso; // after pick-up time
-
-  if (iso < DATA.termStart) {
-    out += card(`<p class="status">No school today</p><p class="sub">School term starts ${fmtDate(DATA.termStart)}.</p>`, 'pad');
-  } else {
-    out += over ? card('<p class="status">School day is over.</p>', 'pad') : statusCard(iso);
-    const event = dayInfo(iso).event;
-    if (event) out += card(`<p>Today: ${event}</p>`, 'pad');
-  }
-
-  if (school && !over) {
-    const items = timeline(iso);
-    const current = items.find(i => i.end && time >= i.start && time < i.end);
-    const next = items.find(i => i.start > time);
-    if (current || next) out += card(
-      (current ? `<p class="label">Now</p><p class="big">${current.title}</p><p class="sub">Until ${fmtTime(current.end)}</p>` : '') +
-      (next ? `<p class="sub">Next: ${next.title} at ${fmtTime(next.start)}</p>` : ''), 'pad');
-  }
-
-  // After pick-up time and on closed days, show the next school day instead.
-  const ahead = over || !school;
-  const shown = ahead ? nextDay : iso;
-  if (ahead && shown) out += `<h2>${shown === addDays(iso, 1) ? 'Tomorrow, ' : 'Next school day: '}${fmtDate(shown)}</h2>${statusCard(shown)}`;
-  if (shown) {
-    out += `<h2>Menu</h2>${card('<p class="sub">Menu not available yet.</p>', 'pad')}`;
-    out += `<h2>Schedule</h2>${dayPlan(shown, ahead ? null : time)}`;
-  }
-
-  const closure = Object.keys(DATA.closures).sort().find(d => d > iso && weekday(d) % 6 !== 0);
-  if (closure) out += `<h2>Next closure</h2>${card(rows([`<div class="row">${dot('closed')}<span class="grow">${DATA.closures[closure]}</span><span class="sub">${fmtDate(closure)}</span></div>`]))}`;
-  return out;
+// A note about today, shown when the screen opens on another day.
+function todayNote(iso, time) {
+  if (iso < DATA.termStart) return ['No school today', `School term starts ${fmtDate(DATA.termStart)}.`];
+  if (!isSchoolDay(iso)) return ['No school today', statusLine(iso)];
+  if (focusDay(iso, time) !== iso) return ['School day is over', ''];
+  return null;
 }
 
 function weekView() {
@@ -105,14 +75,24 @@ function weekView() {
   const selected = weekPick || focusDay(iso, time) || iso;
   const monday = addDays(selected, -((weekday(selected) + 6) % 7));
   const days = [0, 1, 2, 3, 4].map(n => addDays(monday, n));
-  return `<p class="eyebrow">Nursery</p><h1>Week</h1>
-    <div class="weeknav"><button data-week="${addDays(selected, -7)}" aria-label="Previous week">‹</button>
+  let out = `<p class="eyebrow">${fmtDate(iso, LONG)}</p><h1>Week</h1>`;
+
+  const note = weekPick ? null : todayNote(iso, time);
+  const event = dayInfo(iso).event;
+  if (note || event) out += card(
+    (note ? `<p class="status">${note[0]}</p>${note[1] ? `<p class="sub">${note[1]}</p>` : ''}` : '') +
+    (event ? `<p>Today: ${event}</p>` : ''), 'pad');
+
+  out += `<div class="weeknav"><button data-week="${addDays(selected, -7)}" aria-label="Previous week">‹</button>
     <strong>${fmtDate(days[0], { day: 'numeric', month: 'short' })} – ${fmtDate(days[4], { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
     <button data-week="${addDays(selected, 7)}" aria-label="Next week">›</button></div>
-    <div class="days">${days.map(d => `<button data-week="${d}" class="${isSchoolDay(d) ? '' : 'off'}" aria-pressed="${d === selected}" aria-label="${fmtDate(d, LONG)}${isSchoolDay(d) ? '' : ', closed'}">${fmtDate(d, { weekday: 'short' })}<b>${Number(d.slice(8))}</b></button>`).join('')}</div>
-    <h2>${fmtDate(selected, LONG)}</h2>
-    ${isSchoolDay(selected) ? statusCard(selected) : ''}
-    ${dayPlan(selected, selected === iso ? time : null)}`;
+    <div class="days">${days.map(d => `<button data-week="${d}" class="${isSchoolDay(d) ? '' : 'off'}${d === iso ? ' today' : ''}" aria-pressed="${d === selected}" aria-label="${fmtDate(d, LONG)}${d === iso ? ', today' : ''}${isSchoolDay(d) ? '' : ', closed'}">${fmtDate(d, { weekday: 'short' })}<b>${Number(d.slice(8))}</b></button>`).join('')}</div>
+    <h2>${fmtDate(selected, LONG)}</h2>`;
+
+  if (!isSchoolDay(selected)) return out + statusCard(selected);
+  out += statusCard(selected);
+  out += card('<p class="sub">Menu not available yet.</p>', 'pad');
+  return out + dayPlan(selected, selected === iso ? time : null);
 }
 
 function calendarView() {
@@ -158,11 +138,11 @@ function calendarView() {
   return out + (notes.length ? card(rows(notes)) : '');
 }
 
-const TABS = ['today', 'week', 'calendar', 'info'];
+const TABS = ['week', 'calendar', 'info'];
 
 function render() {
-  const tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
-  const views = { today: todayView, week: weekView, calendar: calendarView };
+  const tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'week';
+  const views = { week: weekView, calendar: calendarView };
   for (const name of Object.keys(views)) {
     const el = $(name);
     el.hidden = name !== tab;
@@ -183,6 +163,8 @@ function render() {
 }
 
 document.addEventListener('click', e => {
+  // Tapping the Week tab jumps back to the current day.
+  if (e.target.closest('a[href="#week"]')) { weekPick = null; render(); window.scrollTo(0, 0); }
   const button = e.target.closest('button');
   if (!button) return;
   const { week, month, mode } = button.dataset;
@@ -194,7 +176,7 @@ document.addEventListener('click', e => {
 $('test-at').addEventListener('change', e => { testAt = e.target.value || null; weekPick = monthPick = null; render(); });
 $('test-clear').addEventListener('click', () => { $('test-at').value = ''; testAt = null; weekPick = monthPick = null; render(); });
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { weekPick = null; render(); } });
 setInterval(render, 60000);
 if (testAt) $('test-at').value = testAt;
 render();
