@@ -87,6 +87,36 @@ function weekBlock(monday, selected, today) {
   return `<div class="days">${buttons}</div>`;
 }
 
+// Keep paging inside the weeks the school calendar covers.
+const clampStart = iso => {
+  const min = mondayOf(DATA.termStart), max = addDays(mondayOf(DATA.year + '-12-31'), -7);
+  return iso < min ? min : iso > max ? max : iso;
+};
+const shownStart = () => { const { iso, time } = now(); return weekStart || mondayOf(focusDay(iso, time) || iso); };
+
+function page(direction) {
+  const from = shownStart(), to = clampStart(addDays(from, direction * 14));
+  if (to === from) return;
+  weekStart = to;
+  weekPick = null;
+  render();
+  const zone = document.querySelector('#week .swipe');
+  if (zone) zone.classList.add(direction > 0 ? 'from-right' : 'from-left');
+}
+
+// A mostly sideways drag across the date area changes the period.
+let touchFrom = null;
+document.addEventListener('touchstart', e => {
+  touchFrom = e.touches.length === 1 && e.target.closest('.swipe') ? [e.touches[0].clientX, e.touches[0].clientY] : null;
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!touchFrom) return;
+  const dx = e.changedTouches[0].clientX - touchFrom[0], dy = e.changedTouches[0].clientY - touchFrom[1];
+  touchFrom = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) page(dx < 0 ? 1 : -1);
+});
+document.addEventListener('touchcancel', () => { touchFrom = null; });
+
 function weekView() {
   const { iso, time } = now();
   const home = focusDay(iso, time) || iso;
@@ -99,10 +129,10 @@ function weekView() {
   const event = dayInfo(iso).event;
   let out = event ? card(`<div class="row">${icon(event)}<span class="grow">Today: ${event}</span></div>`, 'pad') : '';
 
-  out += `<div class="weeknav"><button data-start="${addDays(first, -7)}" aria-label="Earlier week">‹</button>
+  out += `<div class="swipe"><div class="weeknav"><button data-page="-1" aria-label="Earlier two weeks">‹</button>
     <strong>${range}</strong>
-    <button data-start="${second}" aria-label="Later week">›</button></div>`;
-  out += weekBlock(first, selected, iso) + weekBlock(second, selected, iso);
+    <button data-page="1" aria-label="Later two weeks">›</button></div>`;
+  out += weekBlock(first, selected, iso) + weekBlock(second, selected, iso) + '</div>';
 
   out += `<h2>${fmtDate(selected, LONG)}</h2>`;
   if (dayInfo(selected).status !== 'open') out += statusCard(selected);
@@ -183,12 +213,12 @@ document.addEventListener('click', e => {
   if (e.target.closest('a[href="#week"]')) { weekPick = weekStart = null; render(); window.scrollTo(0, 0); }
   const button = e.target.closest('button');
   if (!button) return;
-  const { day, start, month, mode } = button.dataset;
+  const { day, month, mode } = button.dataset;
+  if (button.dataset.page) page(Number(button.dataset.page));
   if (day) weekPick = day;
-  if (start) { weekStart = start; weekPick = null; }
   if (month) monthPick = month;
   if (mode) calMode = mode;
-  if (day || start || month || mode) render();
+  if (day || month || mode) render();
 });
 $('test-at').addEventListener('change', e => { testAt = e.target.value || null; weekPick = weekStart = monthPick = null; render(); });
 $('test-clear').addEventListener('click', () => { $('test-at').value = ''; testAt = null; weekPick = weekStart = monthPick = null; render(); });
