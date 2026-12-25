@@ -150,10 +150,14 @@ function weekView() {
     <button data-page="1" aria-label="Later two weeks">›</button></div>`;
   out += weekBlock(first, selected, iso) + weekBlock(second, selected, iso) + '</div>';
 
-  out += `<h2>${fmtDate(selected, LONG)}</h2></div>`;
+  const when = selected === iso ? 'Today, ' : selected === addDays(iso, 1) ? 'Tomorrow, ' : '';
+  out += `<h2>${when}${fmtDate(selected, LONG).replace(',', '')}</h2></div>`;
   if (dayInfo(selected).status !== 'open') out += statusCard(selected);
   if (!isSchoolDay(selected)) return out;
   if (MENU_IS_SAMPLE) out += `<p class="sub note">Meals shown are a sample from the 2026 menu.</p>`;
+  // Tomorrow's lunch goes first, to help prepare the night before.
+  const lunch = when === 'Tomorrow, ' && mealFor(selected, 'Lunch');
+  if (lunch) out += `<div class="lunch"><span class="emoji" aria-hidden="true">🍱</span><div><p class="lunch-label">Tomorrow's lunch</p><p class="lunch-dish">${lunch[0]}</p><p>${lunch[1]}.</p></div></div>`;
   return out + dayPlan(selected, selected === iso ? time : null);
 }
 

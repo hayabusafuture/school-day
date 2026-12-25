@@ -84,6 +84,13 @@ details[open] summary::after { transform: rotate(135deg); }
 .slot .chip { background: rgba(127,127,127,.2); color: inherit; }
 .slot.now { box-shadow: inset 0 0 0 2px var(--tint); }
 
+/* Tomorrow's lunch, shown above the timeline */
+.lunch { display: flex; gap: 12px; padding: 14px 16px; margin: 0 0 16px; border-radius: 20px; background: #ffedcc; color: #4a2a00; box-shadow: inset 0 0 0 2px var(--orange); }
+.lunch p { margin: 0; font-size: 14px; }
+.lunch .lunch-label { font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.lunch .lunch-dish { font: 800 20px/1.25 var(--display); margin: 2px 0; }
+@media (prefers-color-scheme: dark) { .lunch { background: #3d2b0c; color: #ffe2ad; } }
+
 /* Week picker and segmented control */
 .weeknav { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; }
 .weeknav button { color: var(--tint); min-width: 44px; min-height: 44px; font-size: 28px; }
@@ -97,7 +104,7 @@ details[open] summary::after { transform: rotate(135deg); }
 @keyframes from-left { from { transform: translateX(-40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .from-right, .from-left { animation: none; } }
 .pin { position: sticky; top: calc(env(safe-area-inset-top) + 12px); z-index: 4; background: var(--bg); margin: 0 -16px; padding: 0 16px; }
-.pin h2 { margin: 0 4px; padding: 0 0 8px; }
+.pin h2 { margin: 0 4px; padding: 14px 0 8px; }
 .pin .days { margin: 0 0 8px; overflow: hidden; align-content: start; }
 .pin .days:last-child { margin-bottom: 10px; }
 .days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px; }
