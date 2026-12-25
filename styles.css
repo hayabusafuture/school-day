@@ -57,6 +57,8 @@ summary::after { content: ""; width: 7px; height: 7px; border: solid var(--muted
 details[open] summary::after { transform: rotate(135deg); }
 .detail { padding: 0 16px 12px 94px; color: var(--muted); font-size: 15px; }
 .detail p { margin: 0 0 4px; }
+.dish { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.note { margin: 0 4px 8px; font-size: 13px; }
 .slot.meal summary .grow { font-weight: 600; }
 .slot.now { background: color-mix(in srgb, var(--tint) 12%, transparent); }
 .slot.now time, .slot.now summary .grow { color: var(--tint); font-weight: 600; }

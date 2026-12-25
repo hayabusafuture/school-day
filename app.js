@@ -60,15 +60,18 @@ function dayPlan(iso, clock) {
     out += card(`<p>Soccer starts ${fmtDate(DATA.soccer.from, LONG)}, 4.00pm to 4.45pm.</p>`, 'pad');
   return out + card(`<ol class="rows">` + timeline(iso).map(i => {
     const current = clock && i.end && clock >= i.start && clock < i.end;
+    const meal = mealFor(iso, i.title);
+    const rain = i.title === 'Water Play' ? rainAt(iso, i.start, now().iso) : null;
     const detail = [
-      i.end ? `${fmtTime(i.start)} to ${fmtTime(i.end)}` : fmtTime(i.start),
-      i.note,
-      i.meal ? 'Menu not available yet.' : null,
+      meal ? meal[1] + '.' : null,
+      ABOUT[i.title],
+      rain ? rain.text + ' Forecasts can change.' : null,
       i.title === 'Water Play' ? 'Bring: ' + DATA.bringWater.join(', ').toLowerCase() + '.' : null,
       i.title === 'Nap time' ? DATA.bringNap + '.' : null
     ].filter(Boolean);
+    const chip = text => ` <span class="chip">${text}</span>`;
     return `<li class="slot${current ? ' now' : ''}${i.meal ? ' meal' : ''}"><details data-key="${iso}-${i.start}">
-      <summary><time>${fmtTime(i.start)}</time><span class="grow">${i.title}${i.title === DATA.soccer.name ? ' <span class="chip">Enrichment</span>' : ''}${current ? ' <span class="chip">Now</span>' : ''}</span></summary>
+      <summary><time>${fmtTime(i.start)}</time><span class="grow">${i.title}${i.title === DATA.soccer.name ? chip('Enrichment') : ''}${current ? chip('Now') : ''}${rain?.wet ? chip('🌧️ Rain forecast') : ''}${meal ? `<span class="dish">${meal[0]}</span>` : ''}</span></summary>
       <div class="detail">${detail.map(x => `<p>${x}</p>`).join('')}</div></details></li>`;
   }).join('') + '</ol>');
 }
@@ -137,7 +140,7 @@ function weekView() {
   out += `<h2>${fmtDate(selected, LONG)}</h2>`;
   if (dayInfo(selected).status !== 'open') out += statusCard(selected);
   if (!isSchoolDay(selected)) return out;
-  out += card('<p class="sub">Menu not available yet.</p>', 'pad');
+  if (MENU_IS_SAMPLE) out += `<p class="sub note">Meals shown are a sample from the 2026 menu.</p>`;
   return out + dayPlan(selected, selected === iso ? time : null);
 }
 
@@ -223,7 +226,8 @@ document.addEventListener('click', e => {
 $('test-at').addEventListener('change', e => { testAt = e.target.value || null; weekPick = weekStart = monthPick = null; render(); });
 $('test-clear').addEventListener('click', () => { $('test-at').value = ''; testAt = null; weekPick = weekStart = monthPick = null; render(); });
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { weekPick = weekStart = null; render(); } });
-setInterval(render, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { weekPick = weekStart = null; render(); loadForecast(); } });
+setInterval(() => { render(); loadForecast(); }, 60000);
 if (testAt) $('test-at').value = testAt;
 render();
+loadForecast();
