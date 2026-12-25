@@ -8,7 +8,8 @@ const fmtTime = t => {
 };
 
 let testAt = new URLSearchParams(location.search).get('at'); // e.g. 2027-01-11T10:00
-let weekPick = null;
+let weekPick = null;  // selected day
+let weekStart = null; // Monday of the first week shown, when paging
 let monthPick = null;
 let calMode = 'list';
 
@@ -35,7 +36,17 @@ const card = (inner, cls = '') => `<div class="card ${cls}">${inner}</div>`;
 const dot = kind => `<span class="dot ${kind}"></span>`;
 const LONG = { weekday: 'long', day: 'numeric', month: 'long' };
 
-const statusCard = iso => card(`<div class="row">${dot(dayInfo(iso).status)}<span class="grow">${statusLine(iso)}</span></div>`, 'pad');
+const EMOJI = [
+  ['Eve of Chinese New Year', '🏮'], ['Chinese New Year', '🧧'], ["New Year's Eve", '🎆'], ["New Year's Day", '🎉'],
+  ['Hari Raya Puasa', '🌙'], ['Hari Raya Haji', '🕌'], ['Good Friday', '✝️'], ['Labour Day', '🛠️'], ['Vesak Day', '🪷'],
+  ['National Day', '🇸🇬'], ['Deepavali', '🪔'], ['Christmas', '🎄'], ['Development Day', '📚'], ["Teachers' Day", '🍎'],
+  ["Children's Day", '🎈'], ['Graduation', '🎓'], ['Parent-teacher', '🤝'], ['Weekend', '🛝']
+];
+const emoji = text => (EMOJI.find(([key]) => text.includes(key)) || [null, '🏫'])[1];
+const icon = text => `<span class="emoji" aria-hidden="true">${emoji(text)}</span>`;
+const mark = iso => { const d = dayInfo(iso); return d.reason ? icon(d.reason) : dot(d.status); };
+
+const statusCard = iso => card(`<div class="row">${mark(iso)}<span class="grow">${statusLine(iso)}</span></div>`, 'pad');
 
 function dayPlan(iso, clock) {
   if (!isSchoolDay(iso)) return statusCard(iso);
@@ -70,27 +81,44 @@ function todayNote(iso, time) {
   return null;
 }
 
+const mondayOf = iso => addDays(iso, -((weekday(iso) + 6) % 7));
+const SHORT = { day: 'numeric', month: 'short' };
+
+function weekBlock(monday, selected, today) {
+  const days = [0, 1, 2, 3, 4].map(n => addDays(monday, n));
+  const buttons = days.map(d => {
+    const info = dayInfo(d);
+    const mark = info.status === 'closed' || info.status === 'early' ? info.status : info.event ? 'event' : '';
+    const said = fmtDate(d, LONG) + (d === today ? ', today' : '') + (isSchoolDay(d) ? (info.status === 'early' ? ', closes early' : '') : ', closed');
+    return `<button data-day="${d}" class="${isSchoolDay(d) ? '' : 'off'}${d === today ? ' today' : ''}" aria-pressed="${d === selected}" aria-label="${said}">${fmtDate(d, { weekday: 'short' })}<b>${Number(d.slice(8))}</b><span class="dot ${mark || 'none'}"></span></button>`;
+  }).join('');
+  return `<div class="days">${buttons}</div>`;
+}
+
 function weekView() {
   const { iso, time } = now();
-  const selected = weekPick || focusDay(iso, time) || iso;
-  const monday = addDays(selected, -((weekday(selected) + 6) % 7));
-  const days = [0, 1, 2, 3, 4].map(n => addDays(monday, n));
-  let out = `<p class="eyebrow">${fmtDate(iso, LONG)}</p><h1>Week</h1>`;
+  const home = focusDay(iso, time) || iso;
+  const first = weekStart || mondayOf(home);
+  const second = addDays(first, 7);
+  const selected = weekPick || (weekStart ? weekStart : home);
+  const title = selected === iso ? 'Today' : selected === addDays(iso, 1) ? 'Tomorrow' : fmtDate(selected, { weekday: 'long' });
+  const last = addDays(second, 4);
+  const range = `${fmtDate(first, first.slice(0, 7) === last.slice(0, 7) ? { day: 'numeric' } : SHORT)} – ${fmtDate(last, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  let out = `<p class="eyebrow">${fmtDate(selected, { day: 'numeric', month: 'long', year: 'numeric' })}</p><h1>${title}</h1>`;
 
-  const note = weekPick ? null : todayNote(iso, time);
+  const note = weekPick || weekStart ? null : todayNote(iso, time);
   const event = dayInfo(iso).event;
   if (note || event) out += card(
     (note ? `<p class="status">${note[0]}</p>${note[1] ? `<p class="sub">${note[1]}</p>` : ''}` : '') +
     (event ? `<p>Today: ${event}</p>` : ''), 'pad');
 
-  out += `<div class="weeknav"><button data-week="${addDays(selected, -7)}" aria-label="Previous week">‹</button>
-    <strong>${fmtDate(days[0], { day: 'numeric', month: 'short' })} – ${fmtDate(days[4], { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
-    <button data-week="${addDays(selected, 7)}" aria-label="Next week">›</button></div>
-    <div class="days">${days.map(d => `<button data-week="${d}" class="${isSchoolDay(d) ? '' : 'off'}${d === iso ? ' today' : ''}" aria-pressed="${d === selected}" aria-label="${fmtDate(d, LONG)}${d === iso ? ', today' : ''}${isSchoolDay(d) ? '' : ', closed'}">${fmtDate(d, { weekday: 'short' })}<b>${Number(d.slice(8))}</b></button>`).join('')}</div>
-    <h2>${fmtDate(selected, LONG)}</h2>`;
+  out += `<div class="weeknav"><button data-start="${addDays(first, -7)}" aria-label="Earlier week">‹</button>
+    <strong>${range}</strong>
+    <button data-start="${second}" aria-label="Later week">›</button></div>`;
+  out += weekBlock(first, selected, iso) + weekBlock(second, selected, iso);
 
-  if (!isSchoolDay(selected)) return out + statusCard(selected);
-  out += statusCard(selected);
+  out += `<h2>${fmtDate(selected, LONG)}</h2>` + statusCard(selected);
+  if (!isSchoolDay(selected)) return out;
   out += card('<p class="sub">Menu not available yet.</p>', 'pad');
   return out + dayPlan(selected, selected === iso ? time : null);
 }
@@ -107,11 +135,11 @@ function calendarView() {
     ].filter(([d]) => d >= iso).sort();
     const months = [...new Set(upcoming.map(([d]) => d.slice(0, 7)))];
     out += months.map(mo => `<h2>${fmtDate(mo + '-01', { month: 'long', year: 'numeric' })}</h2>` + card(rows(upcoming.filter(([d]) => d.startsWith(mo)).map(([d, t, kind, what]) =>
-      `<div class="row">${dot(kind)}<span class="grow">${t}<br><span class="sub">${what}</span></span><span class="sub">${fmtDate(d)}</span></div>`)))).join('');
-    return out + '<p class="note">The school says its closure dates may change.</p>';
+      `<div class="row">${icon(t)}<span class="grow">${t}<br><span class="sub">${what}</span></span><span class="sub">${fmtDate(d)}</span></div>`)))).join('');
+    return out;
   }
 
-  if (calMode === 'terms') return out + card(rows(DATA.periods.map(p =>
+  if (calMode === 'terms') return out + card(rows(DATA.periods.filter(p => p.type !== 'childcare').map(p =>
     `<div class="row">${dot(p.type === 'term' ? 'open' : 'holiday')}<span class="grow">${p.name}<br><span class="sub">${fmtDate(p.from)} to ${fmtDate(p.to)}</span></span></div>`)));
 
   const month = monthPick || (iso < DATA.termStart ? DATA.termStart : iso).slice(0, 7);
@@ -124,7 +152,7 @@ function calendarView() {
     const info = dayInfo(d);
     const mark = info.status === 'closed' ? 'closed' : info.status === 'early' ? 'early' : info.event ? 'event'
       : info.status === 'weekend' ? 'weekend' : info.period && info.period.type !== 'term' ? 'holiday' : '';
-    if (['closed', 'early', 'event'].includes(mark)) notes.push(`<div class="row">${dot(mark)}<span class="grow">${info.event || info.reason}</span><span class="sub">${fmtDate(d)}</span></div>`);
+    if (['closed', 'early', 'event'].includes(mark)) notes.push(`<div class="row">${icon(info.event || info.reason)}<span class="grow">${info.event || info.reason}</span><span class="sub">${fmtDate(d)}</span></div>`);
     cells.push(`<td class="${mark}${d === iso ? ' today' : ''}"><span title="${info.event || info.reason || ''}">${n}</span></td>`);
   }
   let table = '';
@@ -164,19 +192,20 @@ function render() {
 
 document.addEventListener('click', e => {
   // Tapping the Week tab jumps back to the current day.
-  if (e.target.closest('a[href="#week"]')) { weekPick = null; render(); window.scrollTo(0, 0); }
+  if (e.target.closest('a[href="#week"]')) { weekPick = weekStart = null; render(); window.scrollTo(0, 0); }
   const button = e.target.closest('button');
   if (!button) return;
-  const { week, month, mode } = button.dataset;
-  if (week) weekPick = week;
+  const { day, start, month, mode } = button.dataset;
+  if (day) weekPick = day;
+  if (start) { weekStart = start; weekPick = null; }
   if (month) monthPick = month;
   if (mode) calMode = mode;
-  if (week || month || mode) render();
+  if (day || start || month || mode) render();
 });
-$('test-at').addEventListener('change', e => { testAt = e.target.value || null; weekPick = monthPick = null; render(); });
-$('test-clear').addEventListener('click', () => { $('test-at').value = ''; testAt = null; weekPick = monthPick = null; render(); });
+$('test-at').addEventListener('change', e => { testAt = e.target.value || null; weekPick = weekStart = monthPick = null; render(); });
+$('test-clear').addEventListener('click', () => { $('test-at').value = ''; testAt = null; weekPick = weekStart = monthPick = null; render(); });
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { weekPick = null; render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { weekPick = weekStart = null; render(); } });
 setInterval(render, 60000);
 if (testAt) $('test-at').value = testAt;
 render();
