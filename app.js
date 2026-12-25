@@ -27,7 +27,7 @@ function statusLine(iso) {
   if (d.status === 'closed') return `Closed: ${d.reason}`;
   if (d.status === 'weekend') return 'Closed: weekend';
   if (d.status === 'unknown') return 'No school information for this date';
-  if (d.status === 'early') return `Open, closes early at ${fmtTime(d.closes)} (${d.reason}). Care until 5.30pm only if requested beforehand.`;
+  if (d.status === 'early') return `Closes early at ${fmtTime(d.closes)} (${d.reason}). Care until 5.30pm only if requested beforehand.`;
   return `Open. Pick up by ${fmtTime(DATA.pickup)}.`;
 }
 
@@ -73,14 +73,6 @@ function dayPlan(iso, clock) {
   }).join('') + '</ol>');
 }
 
-// A note about today, shown when the screen opens on another day.
-function todayNote(iso, time) {
-  if (iso < DATA.termStart) return ['No school today', `School term starts ${fmtDate(DATA.termStart)}.`];
-  if (!isSchoolDay(iso)) return ['No school today', statusLine(iso)];
-  if (focusDay(iso, time) !== iso) return ['School day is over', ''];
-  return null;
-}
-
 const mondayOf = iso => addDays(iso, -((weekday(iso) + 6) % 7));
 const SHORT = { day: 'numeric', month: 'short' };
 
@@ -101,23 +93,19 @@ function weekView() {
   const first = weekStart || mondayOf(home);
   const second = addDays(first, 7);
   const selected = weekPick || (weekStart ? weekStart : home);
-  const title = selected === iso ? 'Today' : selected === addDays(iso, 1) ? 'Tomorrow' : fmtDate(selected, { weekday: 'long' });
   const last = addDays(second, 4);
   const range = `${fmtDate(first, first.slice(0, 7) === last.slice(0, 7) ? { day: 'numeric' } : SHORT)} – ${fmtDate(last, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-  let out = `<p class="eyebrow">${fmtDate(selected, { day: 'numeric', month: 'long', year: 'numeric' })}</p><h1>${title}</h1>`;
-
-  const note = weekPick || weekStart ? null : todayNote(iso, time);
+  // Meetings fall on Saturdays, which have no day button, so say so on the day.
   const event = dayInfo(iso).event;
-  if (note || event) out += card(
-    (note ? `<p class="status">${note[0]}</p>${note[1] ? `<p class="sub">${note[1]}</p>` : ''}` : '') +
-    (event ? `<p>Today: ${event}</p>` : ''), 'pad');
+  let out = event ? card(`<div class="row">${icon(event)}<span class="grow">Today: ${event}</span></div>`, 'pad') : '';
 
   out += `<div class="weeknav"><button data-start="${addDays(first, -7)}" aria-label="Earlier week">‹</button>
     <strong>${range}</strong>
     <button data-start="${second}" aria-label="Later week">›</button></div>`;
   out += weekBlock(first, selected, iso) + weekBlock(second, selected, iso);
 
-  out += `<h2>${fmtDate(selected, LONG)}</h2>` + statusCard(selected);
+  out += `<h2>${fmtDate(selected, LONG)}</h2>`;
+  if (dayInfo(selected).status !== 'open') out += statusCard(selected);
   if (!isSchoolDay(selected)) return out;
   out += card('<p class="sub">Menu not available yet.</p>', 'pad');
   return out + dayPlan(selected, selected === iso ? time : null);
