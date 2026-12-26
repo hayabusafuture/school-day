@@ -91,7 +91,7 @@ details[open] summary::after { transform: rotate(135deg); }
 .lunch .lunch-dish { font: 800 20px/1.25 var(--display); margin: 2px 0; }
 @media (prefers-color-scheme: dark) { .lunch { background: #3d2b0c; color: #ffe2ad; } }
 
-/* Week picker and segmented control */
+/* Week picker */
 .weeknav { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; }
 .weeknav button { color: var(--tint); min-width: 44px; min-height: 44px; font-size: 28px; }
 .weeknav button:disabled { opacity: .25; }
@@ -116,14 +116,13 @@ details[open] summary::after { transform: rotate(135deg); }
 .days button.off b { color: var(--muted); opacity: .5; }
 .days button[aria-pressed="true"] { background: var(--tint); color: #fff; }
 .days button[aria-pressed="true"] b { color: #fff; opacity: 1; }
-.segmented { display: flex; padding: 2px; border-radius: 99px; background: var(--fill); margin-bottom: 16px; }
-.segmented button { flex: 1; padding: 7px; border-radius: 99px; font-size: 14px; font-weight: 500; }
-.segmented button[aria-pressed="true"] { background: var(--seg); box-shadow: 0 2px 8px rgba(0,0,0,.12); font-weight: 600; }
 
 /* Month grid */
+.calpin { padding-bottom: 1px; }
+.month-sec h2 { position: sticky; top: calc(var(--grid-bottom) - 2px); z-index: 3; background: var(--bg); margin: 0; padding: 14px 4px 8px; }
 .month { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; padding: 8px; }
 .month th { color: var(--muted); font-size: 12px; font-weight: 600; padding: 4px 0; }
-.month td { height: 46px; vertical-align: top; padding-top: 4px; }
+.month td { height: 40px; vertical-align: middle; padding: 0; }
 .month td span { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-variant-numeric: tabular-nums; }
 .month td.weekend span { color: var(--muted); }
 .month td.closed span { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); font-weight: 700; }
@@ -131,7 +130,7 @@ details[open] summary::after { transform: rotate(135deg); }
 .month td.event span { background: color-mix(in srgb, var(--purple) 22%, transparent); font-weight: 700; }
 .month td.holiday span { box-shadow: inset 0 0 0 1.5px var(--blue); }
 .month td.today span { background: var(--tint); color: #fff; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 16px 14px; font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 4px; font-size: 13px; color: var(--muted); }
 .legend span { display: flex; align-items: center; gap: 6px; }
 
 input[type="datetime-local"] { font: inherit; color: inherit; background: var(--fill); border: 0; border-radius: 10px; padding: 6px 8px; max-width: 100%; }

@@ -10,8 +10,8 @@ const fmtTime = t => {
 let testAt = new URLSearchParams(location.search).get('at'); // e.g. 2027-01-11T10:00
 let weekPick = null;  // selected day
 let weekStart = null; // Monday of the first week shown, when paging
-let monthPick = null;
-let calMode = 'list';
+let monthPick = null; // month in the grid
+let listFrom = null;  // first month of the list, when paged back before this month
 
 function now() {
   if (testAt) return { iso: testAt.slice(0, 10), time: testAt.slice(11, 16) || '08:00' };
@@ -121,15 +121,16 @@ function page(direction) {
 }
 
 // A mostly sideways drag across the date area changes the period.
-let touchFrom = null;
+let touchFrom = null, touchZone = null;
 document.addEventListener('touchstart', e => {
-  touchFrom = e.touches.length === 1 && e.target.closest('.swipe') ? [e.touches[0].clientX, e.touches[0].clientY] : null;
+  touchZone = e.target.closest('.swipe');
+  touchFrom = e.touches.length === 1 && touchZone ? [e.touches[0].clientX, e.touches[0].clientY] : null;
 }, { passive: true });
 document.addEventListener('touchend', e => {
   if (!touchFrom) return;
   const dx = e.changedTouches[0].clientX - touchFrom[0], dy = e.changedTouches[0].clientY - touchFrom[1];
   touchFrom = null;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) page(dx < 0 ? 1 : -1);
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) (touchZone.dataset.swipe === 'month' ? pageMonth : page)(dx < 0 ? 1 : -1);
 });
 document.addEventListener('touchcancel', () => { touchFrom = null; });
 
@@ -161,47 +162,103 @@ function weekView() {
   return out + dayPlan(selected, selected === iso ? time : null);
 }
 
-function calendarView() {
+// This month, or the first school month before term.
+const thisMonth = () => { const { iso } = now(); return (iso < DATA.termStart ? DATA.termStart : iso).slice(0, 7); };
+const shownMonth = () => monthPick || thisMonth();
+const listStart = () => listFrom && listFrom < thisMonth() ? listFrom : thisMonth();
+const stepMonth = (month, n) => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
+const monthName = month => fmtDate(month + '-01', { month: 'long', year: 'numeric' });
+
+// The pinned month grid. It always has six rows, so its height never changes.
+function monthGrid(month) {
   const { iso } = now();
-  let out = `<p class="eyebrow">${DATA.year}</p><h1>Calendar</h1><div class="segmented">${[['list', 'Coming up'], ['month', 'Month'], ['terms', 'Terms']].map(([k, t]) => `<button data-mode="${k}" aria-pressed="${calMode === k}">${t}</button>`).join('')}</div>`;
-
-  if (calMode === 'list') {
-    const upcoming = [
-      ...Object.entries(DATA.closures).map(([d, r]) => [d, r, 'closed', 'Closed']),
-      ...Object.entries(DATA.earlyClose).map(([d, e]) => [d, e.reason, 'early', 'Closes ' + fmtTime(e.time)]),
-      ...Object.entries(DATA.events).map(([d, t]) => [d, t, 'event', 'Event'])
-    ].filter(([d]) => d >= iso).sort();
-    const months = [...new Set(upcoming.map(([d]) => d.slice(0, 7)))];
-    out += months.map(mo => `<h2>${fmtDate(mo + '-01', { month: 'long', year: 'numeric' })}</h2>` + card(rows(upcoming.filter(([d]) => d.startsWith(mo)).map(([d, t, kind, what]) =>
-      `<div class="row">${icon(t)}<span class="grow">${t}<br><span class="sub">${what}</span></span><span class="sub">${fmtDate(d)}</span></div>`)))).join('');
-    return out;
-  }
-
-  if (calMode === 'terms') return out + card(rows(DATA.periods.filter(p => p.type !== 'childcare').map(p =>
-    `<div class="row">${dot(p.type === 'term' ? 'open' : 'holiday')}<span class="grow">${p.name}<br><span class="sub">${fmtDate(p.from)} to ${fmtDate(p.to)}</span></span></div>`)));
-
-  const month = monthPick || (iso < DATA.termStart ? DATA.termStart : iso).slice(0, 7);
   const [y, m] = month.split('-').map(Number);
   const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const cells = Array((weekday(month + '-01') + 6) % 7).fill('<td></td>');
-  const notes = [];
   for (let n = 1; n <= count; n++) {
     const d = `${month}-${String(n).padStart(2, '0')}`;
     const info = dayInfo(d);
     const mark = info.status === 'closed' ? 'closed' : info.status === 'early' ? 'early' : info.event ? 'event'
       : info.status === 'weekend' ? 'weekend' : info.period && info.period.type !== 'term' ? 'holiday' : '';
-    if (['closed', 'early', 'event'].includes(mark)) notes.push(`<div class="row">${icon(info.event || info.reason)}<span class="grow">${info.event || info.reason}</span><span class="sub">${fmtDate(d)}</span></div>`);
     cells.push(`<td class="${mark}${d === iso ? ' today' : ''}"><span title="${info.event || info.reason || ''}">${n}</span></td>`);
   }
+  while (cells.length < 42) cells.push('<td></td>');
   let table = '';
   while (cells.length) table += `<tr>${cells.splice(0, 7).join('')}</tr>`;
-  const step = n => new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
-  const arrow = (n, label, glyph, off) => `<button data-month="${step(n)}" aria-label="${label}" ${off ? 'disabled' : ''}>${glyph}</button>`;
+  const arrow = (n, label, glyph, off) => `<button data-month="${stepMonth(month, n)}" aria-label="${label}" ${off ? 'disabled' : ''}>${glyph}</button>`;
+  return `<div class="swipe" data-swipe="month"><div class="weeknav">${arrow(-1, 'Previous month', '‹', month <= DATA.year + '-01')}<strong>${monthName(month)}</strong>${arrow(1, 'Next month', '›', month >= DATA.year + '-12')}</div>`
+    + card(`<table class="month"><tr>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<th>${d}</th>`).join('')}</tr>${table}</table>`) + '</div>';
+}
 
-  out += `<div class="weeknav">${arrow(-1, 'Previous month', '‹', month <= DATA.year + '-01')}<strong>${fmtDate(month + '-01', { month: 'long', year: 'numeric' })}</strong>${arrow(1, 'Next month', '›', month >= DATA.year + '-12')}</div>`;
-  out += card(`<table class="month"><tr>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<th>${d}</th>`).join('')}</tr>${table}</table>
-    <div class="legend"><span>${dot('closed')}Closed</span><span>${dot('early')}Closes early</span><span>${dot('event')}Meeting</span><span>${dot('holiday')}Holiday programme (outlined)</span></div>`);
-  return out + (notes.length ? card(rows(notes)) : '');
+// One section per month to the end of the year, so the grid can follow the list.
+function monthList(first) {
+  const { iso } = now();
+  const items = [
+    ...Object.entries(DATA.closures).map(([d, r]) => [d, r, 'Closed']),
+    ...Object.entries(DATA.earlyClose).map(([d, e]) => [d, e.reason, 'Closes ' + fmtTime(e.time)]),
+    ...Object.entries(DATA.events).map(([d, t]) => [d, t, 'Event'])
+  ].sort();
+  let out = '';
+  for (let mo = first; mo <= DATA.year + '-12'; mo = stepMonth(mo, 1)) {
+    const inMonth = items.filter(([d]) => d.startsWith(mo) && (mo !== iso.slice(0, 7) || d >= iso));
+    out += `<div class="month-sec" data-sec="${mo}"><h2>${monthName(mo)}</h2>` + (inMonth.length
+      ? card(rows(inMonth.map(([d, t, what]) => `<div class="row">${icon(t)}<span class="grow">${t}<br><span class="sub">${what}</span></span><span class="sub">${fmtDate(d)}</span></div>`)))
+      : card('<p class="sub">No closures or events.</p>', 'pad')) + '</div>';
+  }
+  return out;
+}
+
+// How far down the screen the pinned grid reaches once it has stuck.
+const gridBottom = pin => parseFloat(getComputedStyle(pin).top) + pin.offsetHeight;
+
+// Month names in the list stick just under the grid.
+function placeHeadings() {
+  const el = document.querySelector('#calendar:not([hidden])');
+  if (el) el.style.setProperty('--grid-bottom', gridBottom(el.querySelector('.calpin')) + 'px');
+}
+
+// Bring a month's entries to the top, just under the grid.
+function scrollToMonth(month) {
+  const pin = document.querySelector('#calendar .calpin');
+  const section = document.querySelector(`#calendar [data-sec="${month}"]`);
+  if (month === listStart()) window.scrollTo(0, 0);
+  else window.scrollTo(0, section.getBoundingClientRect().top + window.scrollY - gridBottom(pin));
+}
+
+function goMonth(to) {
+  if (to < DATA.year + '-01' || to > DATA.year + '-12') return;
+  const direction = to > shownMonth() ? 'from-right' : 'from-left';
+  monthPick = to;
+  if (to < listStart()) listFrom = to;
+  render();
+  scrollToMonth(to);
+  document.querySelector('#calendar .swipe').classList.add(direction);
+}
+const pageMonth = direction => goMonth(stepMonth(shownMonth(), direction));
+
+// The grid shows the month whose entries are at the top of the list.
+function updateMonth() {
+  const el = document.querySelector('#calendar:not([hidden])');
+  if (!el) return;
+  placeHeadings();
+  const pin = el.querySelector('.calpin');
+  const line = gridBottom(pin) + 40;
+  const passed = [...el.querySelectorAll('.month-sec')].filter(s => s.getBoundingClientRect().top <= line);
+  const month = window.scrollY > 0 && passed.length ? passed[passed.length - 1].dataset.sec : listStart();
+  if (month === shownMonth()) return;
+  monthPick = month;
+  pin.innerHTML = monthGrid(month);
+  delete el.dataset.html; // the page no longer matches the last full redraw
+}
+window.addEventListener('scroll', updateMonth, { passive: true });
+
+const termList = () => '<h2>Term dates</h2>' + card(rows(DATA.periods.filter(p => p.type !== 'childcare').map(p =>
+  `<div class="row">${dot(p.type === 'term' ? 'open' : 'holiday')}<span class="grow">${p.name}<br><span class="sub">${fmtDate(p.from)} to ${fmtDate(p.to)}</span></span></div>`)));
+
+function calendarView() {
+  const legend = `<div class="legend"><span>${dot('closed')}Closed</span><span>${dot('early')}Closes early</span><span>${dot('event')}Meeting</span><span>${dot('holiday')}Holiday programme (outlined)</span></div>`;
+  return `<p class="eyebrow">${DATA.year}</p><h1>Calendar</h1><div class="pin calpin">${monthGrid(shownMonth())}</div>`
+    + legend + monthList(listStart()) + termList();
 }
 
 const TABS = ['week', 'calendar', 'info'];
@@ -271,6 +328,7 @@ function render() {
   }
   $('info').hidden = tab !== 'info';
   updatePin();
+  placeHeadings();
   document.querySelector('nav').style.setProperty('--tab', TABS.indexOf(tab));
   document.querySelectorAll('nav a').forEach(a => {
     if (a.hash === '#' + tab) a.setAttribute('aria-current', 'page');
@@ -279,20 +337,21 @@ function render() {
 }
 
 document.addEventListener('click', e => {
+  // Tapping the Calendar tab jumps back to the current month.
+  if (e.target.closest('a[href="#calendar"]')) { monthPick = listFrom = null; render(); window.scrollTo(0, 0); }
   // Tapping the Week tab jumps back to the current day.
   if (e.target.closest('a[href="#week"]')) { weekPick = weekStart = null; render(); window.scrollTo(0, 0); showNow(); }
   const button = e.target.closest('button');
   if (!button) return;
-  const { day, month, mode } = button.dataset;
+  const { day, month } = button.dataset;
   if (button.dataset.page) page(Number(button.dataset.page));
   if (day) weekPick = day;
-  if (month) monthPick = month;
-  if (mode) calMode = mode;
-  if (day || month || mode) render();
+  if (month) goMonth(month);
+  if (day) render();
   if (day === now().iso) showNow();
 });
-$('test-at').addEventListener('change', e => { testAt = e.target.value || null; weekPick = weekStart = monthPick = null; render(); });
-$('test-clear').addEventListener('click', () => { $('test-at').value = ''; testAt = null; weekPick = weekStart = monthPick = null; render(); });
+$('test-at').addEventListener('change', e => { testAt = e.target.value || null; weekPick = weekStart = monthPick = listFrom = null; render(); });
+$('test-clear').addEventListener('click', () => { $('test-at').value = ''; testAt = null; weekPick = weekStart = monthPick = listFrom = null; render(); });
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); showNow(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { weekPick = weekStart = null; render(); showNow(); loadForecast(); } });
 setInterval(() => { render(); loadForecast(); }, 60000);
