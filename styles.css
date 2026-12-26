@@ -118,7 +118,8 @@ details[open] summary::after { transform: rotate(135deg); }
 .days button[aria-pressed="true"] b { color: #fff; opacity: 1; }
 
 /* Month grid */
-.calpin { padding-bottom: 1px; }
+/* Already at its stuck position before scrolling, so January sits where every other month does. */
+.calpin { top: env(safe-area-inset-top); margin-top: -20px; padding-top: 20px; padding-bottom: 1px; }
 .month-sec h2 { position: sticky; top: calc(var(--grid-bottom) - 2px); z-index: 3; background: var(--bg); margin: 0; padding: 14px 4px 8px; }
 .month { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; padding: 8px; }
 .month th { color: var(--muted); font-size: 12px; font-weight: 600; padding: 4px 0; }
@@ -161,3 +162,4 @@ button.link { color: var(--tint); }
 
 /* Tapping a tab must land at the very top, not at the start of its section. */
 section { scroll-margin-top: calc(env(safe-area-inset-top) + 20px); }
+#calendar .legend { padding-top: 16px; }

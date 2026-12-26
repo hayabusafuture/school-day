@@ -258,7 +258,7 @@ const termList = () => '<h2>Term dates</h2>' + card(rows(DATA.periods.filter(p =
 function calendarView() {
   const legend = `<div class="legend"><span>${dot('closed')}Closed</span><span>${dot('early')}Closes early</span><span>${dot('event')}Meeting</span><span>${dot('holiday')}Holiday programme (outlined)</span></div>`;
   return `<div class="pin calpin">${monthGrid(shownMonth())}</div>`
-    + legend + monthList(listStart()) + termList();
+    + monthList(listStart()) + legend + termList();
 }
 
 const TABS = ['week', 'calendar', 'info'];
