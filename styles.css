@@ -158,3 +158,6 @@ input[type="datetime-local"] { font: inherit; color: inherit; background: var(--
 .pad li + li { margin-top: 6px; }
 .rows li > a { display: block; }
 button.link { color: var(--tint); }
+
+/* Tapping a tab must land at the very top, not at the start of its section. */
+section { scroll-margin-top: calc(env(safe-area-inset-top) + 20px); }
