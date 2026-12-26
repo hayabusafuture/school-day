@@ -121,6 +121,10 @@ function page(direction) {
 }
 
 // A mostly sideways drag across the date area changes the period.
+// No pinch zoom: iOS Safari only respects this if its pinch gestures are cancelled.
+for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
 let touchFrom = null, touchZone = null;
 document.addEventListener('touchstart', e => {
   touchZone = e.target.closest('.swipe');
@@ -169,7 +173,7 @@ const listStart = () => listFrom && listFrom < thisMonth() ? listFrom : thisMont
 const stepMonth = (month, n) => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
 const monthName = month => fmtDate(month + '-01', { month: 'long', year: 'numeric' });
 
-// The pinned month grid. It always has six rows, so its height never changes.
+// The pinned month grid. It always has five rows, so its height never changes.
 function monthGrid(month) {
   const { iso } = now();
   const [y, m] = month.split('-').map(Number);
@@ -182,12 +186,13 @@ function monthGrid(month) {
       : info.status === 'weekend' ? 'weekend' : info.period && info.period.type !== 'term' ? 'holiday' : '';
     cells.push(`<td class="${mark}${d === iso ? ' today' : ''}"><span title="${info.event || info.reason || ''}">${n}</span></td>`);
   }
-  while (cells.length < 42) cells.push('<td></td>');
+  cells.splice(35).forEach((cell, i) => { cells[i] = cell; }); // a sixth week wraps into the first row
+  while (cells.length < 35) cells.push('<td></td>');
   let table = '';
   while (cells.length) table += `<tr>${cells.splice(0, 7).join('')}</tr>`;
   const arrow = (n, label, glyph, off) => `<button data-month="${stepMonth(month, n)}" aria-label="${label}" ${off ? 'disabled' : ''}>${glyph}</button>`;
   return `<div class="swipe" data-swipe="month"><div class="weeknav">${arrow(-1, 'Previous month', '‹', month <= DATA.year + '-01')}<strong>${monthName(month)}</strong>${arrow(1, 'Next month', '›', month >= DATA.year + '-12')}</div>`
-    + card(`<table class="month"><tr>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<th>${d}</th>`).join('')}</tr>${table}</table>`) + '</div>';
+    + card(`<table class="month"><tr>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<th>${d}</th>`).join('')}</tr>${table}</table>` + legend()) + '</div>';
 }
 
 // One section per month to the end of the year, so the grid can follow the list.
@@ -252,13 +257,11 @@ function updateMonth() {
 }
 window.addEventListener('scroll', updateMonth, { passive: true });
 
-const termList = () => '<h2>Term dates</h2>' + card(rows(DATA.periods.filter(p => p.type !== 'childcare').map(p =>
-  `<div class="row">${dot(p.type === 'term' ? 'open' : 'holiday')}<span class="grow"><strong>${p.name}</strong><span class="sub">${fmtDate(p.from)} to ${fmtDate(p.to)}</span></span></div>`)));
+const legend = () => `<div class="legend"><span>${dot('closed')}Closed</span><span>${dot('early')}Closes early</span><span>${dot('event')}Meeting</span><span>${dot('holiday')}Holiday programme</span></div>`;
 
 function calendarView() {
-  const legend = `<div class="legend"><span>${dot('closed')}Closed</span><span>${dot('early')}Closes early</span><span>${dot('event')}Meeting</span><span>${dot('holiday')}Holiday programme (outlined)</span></div>`;
   return `<div class="pin calpin">${monthGrid(shownMonth())}</div>`
-    + monthList(listStart()) + legend + termList();
+    + monthList(listStart());
 }
 
 const TABS = ['week', 'calendar', 'info'];
@@ -329,7 +332,8 @@ function render() {
   $('info').hidden = tab !== 'info';
   updatePin();
   placeHeadings();
-  document.querySelector('nav').style.setProperty('--tab', TABS.indexOf(tab));
+  document.querySelector('nav').style.setProperty('--tab', tab === 'calendar' ? 1 : 0);
+  document.querySelector('nav').classList.toggle('on-info', tab === 'info');
   document.querySelectorAll('nav a').forEach(a => {
     if (a.hash === '#' + tab) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');

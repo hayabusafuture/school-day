@@ -15,7 +15,7 @@
     --glass: rgba(44,44,46,.55); --glass-edge: rgba(255,255,255,.16); --bubble: rgba(255,255,255,.14);
   }
 }
-* { box-sizing: border-box; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.3 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 main { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 84px); }
@@ -96,7 +96,7 @@ details[open] summary::after { transform: rotate(135deg); }
 .weeknav button { color: var(--tint); min-width: 44px; min-height: 44px; font-size: 28px; }
 .weeknav button:disabled { opacity: .25; }
 .weeknav strong { font-size: 17px; }
-.swipe, .swipe * { touch-action: pan-y pinch-zoom; }
+.swipe, .swipe * { touch-action: pan-y; }
 .swipe { -webkit-user-select: none; user-select: none; }
 .from-right { animation: from-right .25s ease-out; }
 .from-left { animation: from-left .25s ease-out; }
@@ -131,7 +131,7 @@ details[open] summary::after { transform: rotate(135deg); }
 .month td.event span { background: color-mix(in srgb, var(--purple) 22%, transparent); font-weight: 700; }
 .month td.holiday span { box-shadow: inset 0 0 0 1.5px var(--blue); }
 .month td.today span { background: var(--tint); color: #fff; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 4px; font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 2px 16px 12px; font-size: 13px; color: var(--muted); }
 .legend span { display: flex; align-items: center; gap: 6px; }
 
 input[type="datetime-local"] { font: inherit; color: inherit; background: var(--fill); border: 0; border-radius: 10px; padding: 6px 8px; max-width: 100%; }
@@ -139,22 +139,28 @@ input[type="datetime-local"] { font: inherit; color: inherit; background: var(--
 /* Floating glass tab bar */
 .tabbar {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom) - 13px);
-  width: min(100% - 48px, 340px); display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px; border-radius: 99px; z-index: 10;
-  background: var(--glass);
+  width: min(100% - 32px, 528px); display: flex; justify-content: space-between; align-items: center; z-index: 10; pointer-events: none;
+}
+.tabgroup, .infobtn {
+  pointer-events: auto; border-radius: 99px; background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
   box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 .5px var(--glass-edge), 0 8px 32px rgba(0,0,0,.18);
 }
-.tabbar::before {
-  content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 99px;
-  background: var(--bubble); transform: translateX(calc(var(--tab, 0) * 100%)); transition: transform .35s cubic-bezier(.3,1.3,.5,1);
+.tabgroup { position: relative; display: grid; grid-template-columns: repeat(2, 1fr); width: 200px; padding: 4px; }
+.tabgroup::before {
+  content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 2); border-radius: 99px;
+  background: var(--bubble); transform: translateX(calc(var(--tab, 0) * 100%)); transition: transform .35s cubic-bezier(.3,1.3,.5,1), opacity .2s;
 }
+.tabbar.on-info .tabgroup::before { opacity: 0; }
+.tabbar .infobtn { justify-content: center; width: 54px; height: 54px; padding: 0; }
+.tabbar .infobtn[aria-current="page"] { background: var(--bubble); }
 .tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 5px; color: var(--text); font-size: 10px; font-weight: 600; transition: transform .15s; }
 .tabbar a:active { transform: scale(.92); }
 .tabbar svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar a[aria-current="page"] { color: var(--tint); }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-@media (prefers-reduced-transparency: reduce) { .tabbar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-reduced-transparency: reduce) { .tabgroup, .infobtn { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .pad ul { margin: 0; padding-left: 20px; }
 .pad li + li { margin-top: 6px; }
 .rows li > a { display: block; }
@@ -162,7 +168,6 @@ button.link { color: var(--tint); }
 
 /* Tapping a tab must land at the very top, not at the start of its section. */
 section { scroll-margin-top: calc(env(safe-area-inset-top) + 20px); }
-#calendar .legend { padding-top: 16px; }
 
 /* Calendar and term lists: titles and small print match the Week tab. */
 #calendar .row .grow strong { display: block; font: 700 18px/1.25 var(--display); }
