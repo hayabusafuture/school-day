@@ -1,4 +1,4 @@
-// NEA forecasts from data.gov.sg, used for outdoor water play: today and up to two days ahead.
+// NEA forecasts from data.gov.sg: the morning and afternoon card, and rain warnings for outdoor water play.
 const NEA = 'https://api-open.data.gov.sg/v2/real-time/api/';
 const REGION = 'south';
 let forecast = { day: null, outlook: null, at: 0 };
@@ -31,4 +31,21 @@ function rainAt(iso, time, today) {
   const text = later.forecast.summary || later.forecast.text;
   // The outlook covers the whole day, so afternoon rain says nothing about a morning activity.
   return { wet: isWet(text) && !/afternoon|evening|night/i.test(text), text: `NEA outlook for the whole day: ${text}.` };
+}
+
+const weatherIcon = text => /thunder/i.test(text) ? '⛈️' : /rain|shower|drizzle/i.test(text) ? '🌧️'
+  : /haz|mist|fog/i.test(text) ? '🌫️' : /wind/i.test(text) ? '💨' : /partly/i.test(text) ? '⛅' : /cloud|overcast/i.test(text) ? '☁️' : '☀️';
+
+// Morning and afternoon on a date, leaving out whichever has already passed today.
+// The 24-hour forecast does not always reach a whole day ahead, so the day's outlook fills any gap.
+function dayWeather(iso, today, clock) {
+  const halves = [['Morning', '09:00', '12:00'], ['Afternoon', '15:00', '18:00']].filter(([, , end]) => iso !== today || clock < end);
+  const parts = halves.map(([label, at]) => {
+    const when = Date.parse(`${iso}T${at}:00+08:00`);
+    const period = forecast.day?.periods.find(p => Date.parse(p.timePeriod.start) <= when && when < Date.parse(p.timePeriod.end));
+    return { label, text: period?.regions[REGION].text.replace(/ \((Day|Night)\)$/, "") };
+  });
+  const later = forecast.outlook?.forecasts.find(f => f.timestamp.slice(0, 10) === iso);
+  const outlook = parts.some(p => !p.text) && later ? later.forecast.summary || later.forecast.text : null;
+  return { parts: parts.filter(p => p.text), outlook };
 }

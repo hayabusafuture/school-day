@@ -160,10 +160,20 @@ function weekView() {
   if (dayInfo(selected).status !== 'open') out += statusCard(selected);
   if (!isSchoolDay(selected)) return out;
   if (MENU_IS_SAMPLE) out += `<p class="sub note">Meals shown are a sample from the 2026 menu.</p>`;
-  // Tomorrow's lunch goes first, to help prepare the night before.
+  // Lunch and weather go first, to help prepare.
   const lunch = when === 'Tomorrow, ' && mealFor(selected, 'Lunch');
-  if (lunch) out += `<div class="lunch"><span class="emoji" aria-hidden="true">🍱</span><div><p class="lunch-label">Tomorrow's lunch</p><p class="lunch-dish">${lunch[0]}</p><p>${lunch[1]}.</p></div></div>`;
+  if (when) out += prepCard(selected, iso, time, lunch);
   return out + dayPlan(selected, selected === iso ? time : null);
+}
+
+// Tomorrow's lunch and the weather, in one card.
+function prepCard(selected, today, clock, lunch) {
+  const { parts, outlook } = dayWeather(selected, today, clock);
+  const row = (glyph, label, main, detail = '') => `<span class="emoji" aria-hidden="true">${glyph}</span><div><p class="lunch-label">${label}</p><p class="lunch-dish">${main}</p>${detail && `<p>${detail}</p>`}</div>`;
+  const food = lunch ? row('🍱', 'Lunch', lunch[0], lunch[1] + '.') : '';
+  const sky = parts.map(p => row(weatherIcon(p.text), p.label, p.text)).join('') + (outlook ? row(weatherIcon(outlook), 'Day outlook', outlook) : '');
+  if (!food && !sky) return '';
+  return `<div class="lunch">${food}${food && sky ? '<hr>' : ''}${sky}</div>`;
 }
 
 // This month, or the first school month before term.
