@@ -194,15 +194,15 @@ function monthGrid(month) {
 function monthList(first) {
   const { iso } = now();
   const items = [
-    ...Object.entries(DATA.closures).map(([d, r]) => [d, r, 'Closed']),
-    ...Object.entries(DATA.earlyClose).map(([d, e]) => [d, e.reason, 'Closes ' + fmtTime(e.time)]),
-    ...Object.entries(DATA.events).map(([d, t]) => [d, t, 'Event'])
+    ...Object.entries(DATA.closures).map(([d, r]) => [d, r, 'Closed', 'closed']),
+    ...Object.entries(DATA.earlyClose).map(([d, e]) => [d, e.reason, 'Closes ' + fmtTime(e.time), 'early']),
+    ...Object.entries(DATA.events).map(([d, t]) => [d, t, 'Event', 'event'])
   ].sort();
   let out = '';
   for (let mo = first; mo <= DATA.year + '-12'; mo = stepMonth(mo, 1)) {
     const inMonth = items.filter(([d]) => d.startsWith(mo) && (mo !== iso.slice(0, 7) || d >= iso));
     out += `<div class="month-sec" data-sec="${mo}"><h2>${monthName(mo)}</h2>` + (inMonth.length
-      ? card(rows(inMonth.map(([d, t, what]) => `<div class="row">${icon(t)}<span class="grow">${t}<br><span class="sub">${what}</span></span><span class="sub">${fmtDate(d)}</span></div>`)))
+      ? card(rows(inMonth.map(([d, t, what, kind]) => `<div class="row"><span class="datebox ${kind}">${fmtDate(d, { weekday: 'short' })}<b>${Number(d.slice(8))}</b></span><span class="grow"><strong>${t}</strong><span class="sub">${what}</span></span>${icon(t)}</div>`)))
       : card('<p class="sub">No closures or events.</p>', 'pad')) + '</div>';
   }
   return out;
@@ -253,7 +253,7 @@ function updateMonth() {
 window.addEventListener('scroll', updateMonth, { passive: true });
 
 const termList = () => '<h2>Term dates</h2>' + card(rows(DATA.periods.filter(p => p.type !== 'childcare').map(p =>
-  `<div class="row">${dot(p.type === 'term' ? 'open' : 'holiday')}<span class="grow">${p.name}<br><span class="sub">${fmtDate(p.from)} to ${fmtDate(p.to)}</span></span></div>`)));
+  `<div class="row">${dot(p.type === 'term' ? 'open' : 'holiday')}<span class="grow"><strong>${p.name}</strong><span class="sub">${fmtDate(p.from)} to ${fmtDate(p.to)}</span></span></div>`)));
 
 function calendarView() {
   const legend = `<div class="legend"><span>${dot('closed')}Closed</span><span>${dot('early')}Closes early</span><span>${dot('event')}Meeting</span><span>${dot('holiday')}Holiday programme (outlined)</span></div>`;
@@ -337,6 +337,9 @@ function render() {
 }
 
 document.addEventListener('click', e => {
+  // Switching tabs adds no history, so swiping from the left edge has no previous page to go back to.
+  const link = e.target.closest('a[href^="#"]');
+  if (link) { e.preventDefault(); location.replace(link.getAttribute('href')); }
   // Tapping the Calendar tab jumps back to the current month.
   if (e.target.closest('a[href="#calendar"]')) { monthPick = listFrom = null; render(); window.scrollTo(0, 0); }
   // Tapping the Week tab jumps back to the current day.
