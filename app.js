@@ -138,6 +138,9 @@ document.addEventListener('touchend', e => {
 });
 document.addEventListener('touchcancel', () => { touchFrom = null; });
 
+// iPad in landscape: two columns. Must match the media query in styles.css.
+const wide = matchMedia('(orientation: landscape) and (min-width: 1000px) and (min-height: 600px)');
+
 function weekView() {
   const { iso, time } = now();
   const home = focusDay(iso, time) || iso;
@@ -148,7 +151,8 @@ function weekView() {
   const range = `${fmtDate(first, first.slice(0, 7) === last.slice(0, 7) ? { day: 'numeric' } : SHORT)} – ${fmtDate(last, { day: 'numeric', month: 'short', year: 'numeric' })}`;
   // Meetings fall on Saturdays, which have no day button, so say so on the day.
   const event = dayInfo(iso).event;
-  let out = event ? card(`<div class="row">${icon(event)}<span class="grow">Today: ${event}</span></div>`, 'pad') : '';
+  let out = '<div class="side">';
+  out += event ? card(`<div class="row">${icon(event)}<span class="grow">Today: ${event}</span></div>`, 'pad') : '';
 
   out += `<div class="pin"><div class="swipe"><div class="weeknav"><button data-page="-1" aria-label="Earlier two weeks">‹</button>
     <strong>${range}</strong>
@@ -157,13 +161,14 @@ function weekView() {
 
   const when = selected === iso ? 'Today, ' : selected === addDays(iso, 1) ? 'Tomorrow, ' : '';
   out += `<h2>${when}${fmtDate(selected, LONG).replace(',', '')}</h2></div>`;
-  if (dayInfo(selected).status !== 'open') out += statusCard(selected);
-  if (!isSchoolDay(selected)) return out;
-  if (MENU_IS_SAMPLE) out += `<p class="sub note">Meals shown are a sample from the 2026 menu.</p>`;
+  // On closed days the schedule column shows the status instead.
+  const school = isSchoolDay(selected);
+  if (school && dayInfo(selected).status !== 'open') out += statusCard(selected);
+  if (school && MENU_IS_SAMPLE) out += `<p class="sub note">Meals shown are a sample from the 2026 menu.</p>`;
   // Lunch and weather go first, to help prepare.
   const lunch = when === 'Tomorrow, ' && mealFor(selected, 'Lunch');
-  if (when) out += prepCard(selected, iso, time, lunch);
-  return out + dayPlan(selected, selected === iso ? time : null);
+  if (school && when) out += prepCard(selected, iso, time, lunch);
+  return `${out}</div><div class="main">${dayPlan(selected, selected === iso ? time : null)}</div>`;
 }
 
 // Tomorrow's lunch and the weather, in one card.
@@ -224,7 +229,8 @@ function monthList(first) {
 }
 
 // How far down the screen the pinned grid reaches once it has stuck.
-const gridBottom = pin => parseFloat(getComputedStyle(pin).top) + pin.offsetHeight;
+// Side by side, the grid covers nothing, so it is just the top edge.
+const gridBottom = pin => parseFloat(getComputedStyle(pin).top) + (wide.matches ? 0 : pin.offsetHeight);
 
 // Month names in the list stick just under the grid.
 function placeHeadings() {
@@ -271,7 +277,7 @@ const legend = () => `<div class="legend"><span>${dot('closed')}Closed</span><sp
 
 function calendarView() {
   return `<div class="pin calpin">${monthGrid(shownMonth())}</div>`
-    + monthList(listStart());
+    + `<div class="main">${monthList(listStart())}</div>`;
 }
 
 const TABS = ['week', 'calendar', 'info'];
@@ -297,10 +303,11 @@ function setShrink(pin, progress) {
 function updatePin() {
   const pin = document.querySelector('#week:not([hidden]) .pin');
   if (!pin) return;
+  if (wide.matches) return setShrink(pin, 0);
   const { margin, height } = shrinkable(pin);
   const before = pin.previousElementSibling ? pin.previousElementSibling.offsetHeight + 12 : 0;
   // The scroll position at which the dates reach the top and stick.
-  const start = pin.parentElement.getBoundingClientRect().top + window.scrollY + before - parseFloat(getComputedStyle(pin).top);
+  const start = pin.closest('section').getBoundingClientRect().top + window.scrollY + before - parseFloat(getComputedStyle(pin).top);
   setShrink(pin, Math.min(1, Math.max(0, (window.scrollY - start) / (height + margin))));
 }
 window.addEventListener('scroll', updatePin, { passive: true });
@@ -312,8 +319,9 @@ function scrollToNow() {
   const list = row.parentElement;
   list.style.marginBottom = '';
   const pin = document.querySelector('#week .pin');
-  setShrink(pin, 1);
-  const under = parseFloat(getComputedStyle(pin).top) + pin.offsetHeight + 4;
+  setShrink(pin, wide.matches ? 0 : 1);
+  const under = wide.matches ? document.querySelector('.statusfill').offsetHeight + 4
+    : parseFloat(getComputedStyle(pin).top) + pin.offsetHeight + 4;
   const top = row.getBoundingClientRect().top + window.scrollY - under;
   // Late in the day there is not enough list left below, so make room.
   const short = top + window.innerHeight - document.documentElement.scrollHeight;
@@ -349,6 +357,9 @@ function render() {
     else a.removeAttribute('aria-current');
   });
 }
+
+// Rotating the iPad switches layouts.
+wide.addEventListener('change', () => { updatePin(); placeHeadings(); });
 
 document.addEventListener('click', e => {
   // Switching tabs adds no history, so swiping from the left edge has no previous page to go back to.

@@ -179,3 +179,26 @@ section { scroll-margin-top: calc(env(safe-area-inset-top) + 20px); }
 .datebox.closed b { color: var(--red); font-weight: 800; }
 .datebox.early { background: color-mix(in srgb, var(--orange) 22%, transparent); }
 .datebox.event { background: color-mix(in srgb, var(--purple) 22%, transparent); }
+
+/* Columns only matter on wide screens; elsewhere the wrappers take no part in layout. */
+.side, .main { display: contents; }
+
+/* iPad in landscape. Must match the media query in app.js. */
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 600px) {
+  main { max-width: 1112px; padding-left: 24px; padding-right: 24px; }
+  .tabbar { width: min(100% - 48px, 1064px); }
+  #week, #calendar { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .main { display: block; min-width: 0; }
+  .side { display: block; position: sticky; top: calc(env(safe-area-inset-top) + 12px); max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 96px); overflow-y: auto; scrollbar-width: none; }
+  .pin { position: static; margin: 0; padding: 0; }
+  .pin h2 { padding-top: 18px; }
+  .calpin { position: sticky; top: calc(env(safe-area-inset-top) + 12px); margin: 0; padding: 0; }
+  .month td { height: 46px; }
+  /* Room to bring even December to the top of the list. */
+  #calendar .main { padding-bottom: 70vh; }
+  .month-sec:first-child h2 { padding-top: 8px; }
+  #info { column-count: 2; column-gap: 28px; }
+  #info h1 { column-span: all; }
+  #info h2 { break-after: avoid; margin-top: 0; padding-top: 8px; }
+  #info .card { break-inside: avoid; margin-bottom: 18px; }
+}
