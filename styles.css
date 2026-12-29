@@ -185,14 +185,30 @@ section { scroll-margin-top: calc(env(safe-area-inset-top) + 20px); }
 
 /* iPad in landscape. Must match the media query in app.js. */
 @media (orientation: landscape) and (min-width: 1000px) and (min-height: 600px) {
-  main { max-width: 1112px; padding-left: 24px; padding-right: 24px; }
-  .tabbar { width: min(100% - 48px, 1064px); }
+  main { max-width: 1112px; padding: calc(env(safe-area-inset-top) + 76px) 24px calc(env(safe-area-inset-bottom) + 24px); }
+  .statusfill { height: calc(env(safe-area-inset-top) + 76px); }
+  section { scroll-margin-top: calc(env(safe-area-inset-top) + 76px); }
+  /* Segmented control at the top, as iPad apps have, with Info at the left. */
+  .tabbar { top: calc(env(safe-area-inset-top) + 12px); bottom: auto; width: min(100% - 48px, 1064px); height: 44px; justify-content: center; }
+  .tabgroup { width: 280px; height: 44px; }
+  .tabbar .tabgroup a { justify-content: center; padding: 0; font-size: 15px; }
+  .tabbar .tabgroup svg { display: none; }
+  .tabbar .infobtn { position: absolute; left: 0; width: 44px; height: 44px; }
+  .tabgroup, .infobtn { box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 .5px var(--glass-edge), 0 2px 12px rgba(0,0,0,.1); }
+  #week .main > h2 { position: sticky; top: calc(env(safe-area-inset-top) + 74px); z-index: 3; background: var(--bg); margin: 0; padding: 11px 4px 14px; }
   #week, #calendar { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 28px; align-items: start; }
   .main { display: block; min-width: 0; }
-  .side { display: block; position: sticky; top: calc(env(safe-area-inset-top) + 12px); max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 96px); overflow-y: auto; scrollbar-width: none; }
+  .side { display: block; position: sticky; top: calc(env(safe-area-inset-top) + 76px); max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 88px); overflow-y: auto; scrollbar-width: none; }
   .pin { position: static; margin: 0; padding: 0; }
-  .pin h2 { padding-top: 18px; }
-  .calpin { position: sticky; top: calc(env(safe-area-inset-top) + 12px); margin: 0; padding: 0; }
+  /* Both weeks run downwards in one column, which scrolls when it does not fit. */
+  #week { grid-template-columns: 220px minmax(0, 1fr); }
+  #week .side { overscroll-behavior: contain; }
+  .pin .weeknav { position: sticky; top: 0; z-index: 1; background: var(--bg); margin: 0; padding-bottom: 8px; }
+  .pin .weeknav button { min-width: 32px; }
+  .pin .weeknav strong { font-size: 15px; }
+  .pin .days, .pin .days:last-child { grid-template-columns: 1fr; gap: 6px; margin: 0; }
+  .pin .days + .days { margin-top: 20px; }
+  .calpin { position: sticky; top: calc(env(safe-area-inset-top) + 76px); margin: 0; padding: 0; }
   .month td { height: 46px; }
   /* Room to bring even December to the top of the list. */
   #calendar .main { padding-bottom: 70vh; }

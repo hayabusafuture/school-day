@@ -116,6 +116,7 @@ function page(direction) {
   weekStart = to;
   weekPick = null;
   render();
+  document.querySelector('#week .side').scrollTop = 0;
   const zone = document.querySelector('#week .swipe');
   if (zone) zone.classList.add(direction > 0 ? 'from-right' : 'from-left');
 }
@@ -160,15 +161,19 @@ function weekView() {
   out += weekBlock(first, selected, iso) + weekBlock(second, selected, iso) + '</div>';
 
   const when = selected === iso ? 'Today, ' : selected === addDays(iso, 1) ? 'Tomorrow, ' : '';
-  out += `<h2>${when}${fmtDate(selected, LONG).replace(',', '')}</h2></div>`;
+  // The date heading sits under the dates on a phone, and over the schedule on a wide screen.
+  const title = `<h2>${when}${fmtDate(selected, LONG).replace(',', '')}</h2>`;
+  out += (wide.matches ? '' : title) + '</div>';
+  let head = wide.matches ? title : '';
   // On closed days the schedule column shows the status instead.
   const school = isSchoolDay(selected);
-  if (school && dayInfo(selected).status !== 'open') out += statusCard(selected);
-  if (school && MENU_IS_SAMPLE) out += `<p class="sub note">Meals shown are a sample from the 2026 menu.</p>`;
+  if (school && dayInfo(selected).status !== 'open') head += statusCard(selected);
+  if (school && MENU_IS_SAMPLE) head += `<p class="sub note">Meals shown are a sample from the 2026 menu.</p>`;
   // Lunch and weather go first, to help prepare.
   const lunch = when === 'Tomorrow, ' && mealFor(selected, 'Lunch');
-  if (school && when) out += prepCard(selected, iso, time, lunch);
-  return `${out}</div><div class="main">${dayPlan(selected, selected === iso ? time : null)}</div>`;
+  if (school && when) head += prepCard(selected, iso, time, lunch);
+  if (!wide.matches) out += head;
+  return `${out}</div><div class="main">${wide.matches ? head : ''}${dayPlan(selected, selected === iso ? time : null)}</div>`;
 }
 
 // Tomorrow's lunch and the weather, in one card.
@@ -320,7 +325,7 @@ function scrollToNow() {
   list.style.marginBottom = '';
   const pin = document.querySelector('#week .pin');
   setShrink(pin, wide.matches ? 0 : 1);
-  const under = wide.matches ? document.querySelector('.statusfill').offsetHeight + 4
+  const under = wide.matches ? document.querySelector('.statusfill').offsetHeight + document.querySelector('#week .main h2').offsetHeight + 4
     : parseFloat(getComputedStyle(pin).top) + pin.offsetHeight + 4;
   const top = row.getBoundingClientRect().top + window.scrollY - under;
   // Late in the day there is not enough list left below, so make room.
@@ -343,7 +348,10 @@ function render() {
     const html = views[name]();
     if (el.dataset.html === html) continue; // leave opened rows alone
     const open = [...el.querySelectorAll('details[open]')].map(d => d.dataset.key);
+    // Keep the date column where it was scrolled to.
+    const scrolled = el.querySelector('.side')?.scrollTop;
     el.innerHTML = html;
+    if (scrolled) el.querySelector('.side').scrollTop = scrolled;
     el.dataset.html = html;
     el.querySelectorAll('details').forEach(d => { d.open = open.includes(d.dataset.key); });
   }
@@ -359,7 +367,7 @@ function render() {
 }
 
 // Rotating the iPad switches layouts.
-wide.addEventListener('change', () => { updatePin(); placeHeadings(); });
+wide.addEventListener('change', () => render());
 
 document.addEventListener('click', e => {
   // Switching tabs adds no history, so swiping from the left edge has no previous page to go back to.
