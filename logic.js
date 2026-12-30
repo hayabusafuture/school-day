@@ -35,10 +35,7 @@ function focusDay(iso, time) {
   return nextSchoolDay(iso);
 }
 
-const hasSoccer = iso => {
-  const s = DATA.soccer;
-  return weekday(iso) === s.day && iso >= s.from && iso <= s.to && isSchoolDay(iso);
-};
+const hasSoccer = iso => DATA.soccer.dates.includes(iso) && isSchoolDay(iso);
 
 function timeline(iso) {
   const info = dayInfo(iso);
@@ -52,18 +49,19 @@ function timeline(iso) {
     const name = typeof title === 'string' ? title : title[day];
     if (name) items.push({ start, title: name, ...extra });
   }
-  if (regular && hasSoccer(iso)) {
-    const s = DATA.soccer;
+  const s = DATA.soccer;
+  if (hasSoccer(iso)) {
+    // In term time the activity after soccer starts when the lesson ends.
     const after = items.find(i => i.start === '16:30');
-    after.start = s.end;
-    items.push({ start: s.start, title: s.name, note: 'Enrichment, until 4.45pm. Runs during Readers Workshop.' });
+    if (after) after.start = s.end;
+    items.push({ start: s.start, title: s.name });
     items.sort((a, b) => a.start.localeCompare(b.start));
   }
   if (info.status === 'early') {
     items = items.filter(i => i.start < info.closes);
     items.push({ start: info.closes, title: 'Centre closes' });
   }
-  return items.map((item, i) => ({ ...item, end: items[i + 1] ? items[i + 1].start : null }));
+  return items.map((item, i) => ({ ...item, end: item.title === s.name ? s.end : items[i + 1] ? items[i + 1].start : null }));
 }
 
 if (typeof module !== 'undefined') module.exports = { addDays, weekday, dayInfo, isSchoolDay, nextSchoolDay, focusDay, hasSoccer, timeline };

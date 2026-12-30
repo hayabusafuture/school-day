@@ -66,11 +66,10 @@ function dayPlan(iso, clock) {
   const d = dayInfo(iso);
   let out = '';
   if (d.period.type !== 'term') {
-    const soccer = weekday(iso) === DATA.soccer.day && iso <= DATA.soccer.to ? '<p>Soccer: holiday schedule not published yet.</p>' : '';
-    out += card(`<p><strong>${d.period.name}</strong></p><p class="sub">The activity schedule has not been published. These are the usual routine times and may differ.</p>${soccer}`, 'pad');
+    out += card(`<p><strong>${d.period.name}</strong></p><p class="sub">The activity schedule has not been published. These are the usual routine times and may differ.</p>`, 'pad');
   }
-  if (weekday(iso) === DATA.soccer.day && iso < DATA.soccer.from)
-    out += card(`<p>Soccer starts ${fmtDate(DATA.soccer.from, LONG)}, 4.00pm to 4.45pm.</p>`, 'pad');
+  if (weekday(iso) === DATA.soccer.day && iso < DATA.soccer.dates[0])
+    out += card(`<p>Soccer starts ${fmtDate(DATA.soccer.dates[0], LONG)}, 4.00pm to 4.45pm.</p>`, 'pad');
   return out + `<ol class="timeline">` + timeline(iso).map(i => {
     const current = clock && i.end && clock >= i.start && clock < i.end;
     const meal = mealFor(iso, i.title);

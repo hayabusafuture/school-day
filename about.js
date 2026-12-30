@@ -25,7 +25,7 @@ const ABOUT = {
   'Maker House': 'Building and experimenting: asking questions, planning a solution, trying it and improving it.',
   'Project Time (EL & CL)': 'Time for class projects in English and Chinese.',
   'My Time': 'Time for the children\u2019s own choice of activity.',
-  'Soccer Stars': 'Soccer enrichment class. It runs during Readers Workshop.',
+  'Soccer Stars': 'Soccer enrichment class, 4.00pm to 4.45pm.',
   'Dismissal': 'Latest pick-up time.',
   'Centre closes': 'The centre closes early today.'
 };
