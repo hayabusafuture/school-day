@@ -121,6 +121,8 @@ details[open] summary::after { transform: rotate(135deg); }
 /* Month grid */
 /* Already at its stuck position before scrolling, so January sits where every other month does. */
 .calpin { top: env(safe-area-inset-top); margin-top: -20px; padding-top: 20px; padding-bottom: 1px; }
+/* Room to bring even December up to the grid; otherwise the grid can never show it. */
+#calendar .month-sec:last-child { min-height: calc(100dvh - var(--grid-bottom)); }
 .month-sec h2 { position: sticky; top: calc(var(--grid-bottom) - 2px); z-index: 3; background: var(--bg); margin: 0; padding: 14px 4px 8px; }
 .month { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; padding: 8px; }
 .month th { color: var(--muted); font-size: 12px; font-weight: 600; padding: 4px 0; }
@@ -210,8 +212,6 @@ section { scroll-margin-top: calc(env(safe-area-inset-top) + 20px); }
   .pin .days + .days { margin-top: 20px; }
   .calpin { position: sticky; top: calc(env(safe-area-inset-top) + 76px); margin: 0; padding: 0; }
   .month td { height: 46px; }
-  /* Room to bring even December to the top of the list. */
-  #calendar .main { padding-bottom: 70vh; }
   .month-sec:first-child h2 { padding-top: 8px; }
   #info { column-count: 2; column-gap: 28px; }
   #info h1 { column-span: all; }
